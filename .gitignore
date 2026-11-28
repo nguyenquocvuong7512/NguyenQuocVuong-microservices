@@ -1,0 +1,21 @@
+
+# Maven build
+target/
+
+# IDE
+.idea/
+.vscode/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Log files
+*.log
+
+# Java compiled files
+*.class
+
+# OS generated files
+.DS_Store
+Thumbs.db
