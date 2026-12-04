@@ -1,0 +1,381 @@
+{
+  "info": {
+    "name": "Lab 02 - Microservices CRUD (Menu & Order)",
+    "description": "Postman Collection kiểm thử CRUD API cho Menu-Service (8081) và Order-Service (8082)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Menu-Service (Port 8081)",
+      "item": [
+        {
+          "name": "Categories",
+          "item": [
+            {
+              "name": "GET All Categories",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8081/api/categories",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "categories"]
+                }
+              }
+            },
+            {
+              "name": "GET Category By ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8081/api/categories/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "categories", "1"]
+                }
+              }
+            },
+            {
+              "name": "POST Create Category",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Cà phê\",\n  \"description\": \"Các loại cà phê truyền thống và pha máy\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:8081/api/categories",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "categories"]
+                }
+              }
+            },
+            {
+              "name": "PUT Update Category",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Cà phê đặc biệt\",\n  \"description\": \"Cà phê nguyên chất rang xay\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:8081/api/categories/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "categories", "1"]
+                }
+              }
+            },
+            {
+              "name": "DELETE Category",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8081/api/categories/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "categories", "1"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Menu Items",
+          "item": [
+            {
+              "name": "GET All Menu Items",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8081/api/menu-items",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "menu-items"]
+                }
+              }
+            },
+            {
+              "name": "GET Menu Item By ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8081/api/menu-items/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "menu-items", "1"]
+                }
+              }
+            },
+            {
+              "name": "GET Menu Items By Category ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8081/api/menu-items/category/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "menu-items", "category", "1"]
+                }
+              }
+            },
+            {
+              "name": "POST Create Menu Item",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Cà phê sữa đá\",\n  \"price\": 35000,\n  \"description\": \"Cà phê phin truyền thống kết hợp sữa đặc\",\n  \"imageUrl\": \"https://example.com/ca-phe-sua-da.jpg\",\n  \"isAvailable\": true,\n  \"category\": {\n    \"id\": 1\n  }\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:8081/api/menu-items",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "menu-items"]
+                }
+              }
+            },
+            {
+              "name": "PUT Update Menu Item",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Cà phê sữa đá (Size L)\",\n  \"price\": 42000,\n  \"description\": \"Cà phê phin đậm vị, ly lớn\",\n  \"imageUrl\": \"https://example.com/ca-phe-sua-da-l.jpg\",\n  \"isAvailable\": true,\n  \"category\": {\n    \"id\": 1\n  }\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:8081/api/menu-items/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "menu-items", "1"]
+                }
+              }
+            },
+            {
+              "name": "DELETE Menu Item",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8081/api/menu-items/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8081",
+                  "path": ["api", "menu-items", "1"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Order-Service (Port 8082)",
+      "item": [
+        {
+          "name": "Cafe Tables",
+          "item": [
+            {
+              "name": "GET All Tables",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/tables",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "tables"]
+                }
+              }
+            },
+            {
+              "name": "GET Table By ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/tables/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "tables", "1"]
+                }
+              }
+            },
+            {
+              "name": "POST Create Table",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tableName\": \"Bàn 01\",\n  \"capacity\": 4,\n  \"status\": \"AVAILABLE\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/tables",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "tables"]
+                }
+              }
+            },
+            {
+              "name": "PUT Update Table",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tableName\": \"Bàn 01 - VIP\",\n  \"capacity\": 6,\n  \"status\": \"OCCUPIED\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/tables/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "tables", "1"]
+                }
+              }
+            },
+            {
+              "name": "DELETE Table",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/tables/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "tables", "1"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Orders",
+          "item": [
+            {
+              "name": "GET All Orders",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/orders",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "orders"]
+                }
+              }
+            },
+            {
+              "name": "GET Order By ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/orders/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "orders", "1"]
+                }
+              }
+            },
+            {
+              "name": "POST Create Order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"table\": {\n    \"id\": 1\n  },\n  \"orderType\": \"DINE_IN\",\n  \"customerName\": \"Nguyễn Văn A\",\n  \"note\": \"Ít đá, mang ra cùng lúc\",\n  \"items\": [\n    {\n      \"menuItemId\": 1,\n      \"itemName\": \"Cà phê sữa đá\",\n      \"size\": \"M\",\n      \"sugarLevel\": \"100%\",\n      \"iceLevel\": \"70%\",\n      \"quantity\": 2,\n      \"unitPrice\": 35000\n    },\n    {\n      \"menuItemId\": 2,\n      \"itemName\": \"Trà đào cam sả\",\n      \"size\": \"L\",\n      \"sugarLevel\": \"50%\",\n      \"iceLevel\": \"100%\",\n      \"quantity\": 1,\n      \"unitPrice\": 45000\n    }\n  ]\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/orders",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "orders"]
+                }
+              }
+            },
+            {
+              "name": "PUT Update Order",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"COMPLETED\",\n  \"note\": \"Đã thanh toán tiền mặt\",\n  \"orderType\": \"DINE_IN\",\n  \"customerName\": \"Nguyễn Văn A\"\n}"
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/orders/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "orders", "1"]
+                }
+              }
+            },
+            {
+              "name": "DELETE Order",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/orders/1",
+                  "protocol": "http",
+                  "host": ["localhost"],
+                  "port": "8082",
+                  "path": ["api", "orders", "1"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
