@@ -1,8 +1,11 @@
 package com.example.OrderService.controller;
 
 import com.example.OrderService.dto.MenuItemResponse;
+import com.example.OrderService.dto.OrderRequest;
+import com.example.OrderService.dto.OrderResponse;
 import com.example.OrderService.entity.Order;
 import com.example.OrderService.service.OrderService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,29 +22,28 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    // API kiểm tra giao tiếp đồng bộ sang Menu-Service (Câu B)
     @GetMapping("/menu-item/{id}")
     public ResponseEntity<MenuItemResponse> getMenuItem(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getMenuItem(id));
     }
 
     @GetMapping
-    public ResponseEntity<List<Order>> getAll() {
+    public ResponseEntity<List<OrderResponse>> getAll() {
         return ResponseEntity.ok(orderService.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Order> getById(@PathVariable Long id) {
+    public ResponseEntity<OrderResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getById(id));
     }
 
     @PostMapping
-    public ResponseEntity<Order> create(@RequestBody Order order) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.create(order));
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody OrderRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Order> update(@PathVariable Long id, @RequestBody Order details) {
+    public ResponseEntity<OrderResponse> update(@PathVariable Long id, @RequestBody Order details) {
         return ResponseEntity.ok(orderService.update(id, details));
     }
 
