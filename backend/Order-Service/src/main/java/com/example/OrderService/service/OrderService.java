@@ -1,5 +1,7 @@
 package com.example.OrderService.service;
 
+import com.example.OrderService.client.MenuClient;
+import com.example.OrderService.dto.MenuItemResponse;
 import com.example.OrderService.entity.CafeTable;
 import com.example.OrderService.entity.Order;
 import com.example.OrderService.entity.OrderItem;
@@ -17,10 +19,20 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final CafeTableRepository cafeTableRepository;
+    private final MenuClient menuClient;
 
-    public OrderService(OrderRepository orderRepository, CafeTableRepository cafeTableRepository) {
+    public OrderService(
+            OrderRepository orderRepository,
+            CafeTableRepository cafeTableRepository,
+            MenuClient menuClient) {
         this.orderRepository = orderRepository;
         this.cafeTableRepository = cafeTableRepository;
+        this.menuClient = menuClient;
+    }
+
+    // Gọi đồng bộ sang Menu-Service để lấy thông tin món (Câu B)
+    public MenuItemResponse getMenuItem(Long menuItemId) {
+        return menuClient.getById(menuItemId);
     }
 
     public List<Order> getAll() {

@@ -1,5 +1,6 @@
 package com.example.OrderService.controller;
 
+import com.example.OrderService.dto.MenuItemResponse;
 import com.example.OrderService.entity.Order;
 import com.example.OrderService.service.OrderService;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,12 @@ public class OrderController {
 
     public OrderController(OrderService orderService) {
         this.orderService = orderService;
+    }
+
+    // API kiểm tra giao tiếp đồng bộ sang Menu-Service (Câu B)
+    @GetMapping("/menu-item/{id}")
+    public ResponseEntity<MenuItemResponse> getMenuItem(@PathVariable Long id) {
+        return ResponseEntity.ok(orderService.getMenuItem(id));
     }
 
     @GetMapping
