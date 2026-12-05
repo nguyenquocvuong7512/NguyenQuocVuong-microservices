@@ -1,7 +1,9 @@
 package com.example.MenuService.controller;
 
-import com.example.MenuService.entity.MenuItem;
+import com.example.MenuService.dto.MenuItemRequest;
+import com.example.MenuService.dto.MenuItemResponse;
 import com.example.MenuService.service.MenuItemService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,28 +21,28 @@ public class MenuItemController {
     }
 
     @GetMapping
-    public ResponseEntity<List<MenuItem>> getAll() {
+    public ResponseEntity<List<MenuItemResponse>> getAll() {
         return ResponseEntity.ok(menuItemService.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<MenuItem> getById(@PathVariable Long id) {
+    public ResponseEntity<MenuItemResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(menuItemService.getById(id));
     }
 
     @GetMapping("/category/{categoryId}")
-    public ResponseEntity<List<MenuItem>> getByCategoryId(@PathVariable Long categoryId) {
+    public ResponseEntity<List<MenuItemResponse>> getByCategoryId(@PathVariable Long categoryId) {
         return ResponseEntity.ok(menuItemService.getByCategoryId(categoryId));
     }
 
     @PostMapping
-    public ResponseEntity<MenuItem> create(@RequestBody MenuItem item) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(menuItemService.create(item));
+    public ResponseEntity<MenuItemResponse> create(@Valid @RequestBody MenuItemRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(menuItemService.create(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<MenuItem> update(@PathVariable Long id, @RequestBody MenuItem details) {
-        return ResponseEntity.ok(menuItemService.update(id, details));
+    public ResponseEntity<MenuItemResponse> update(@PathVariable Long id, @Valid @RequestBody MenuItemRequest request) {
+        return ResponseEntity.ok(menuItemService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
