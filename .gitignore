@@ -1,21 +1,17 @@
-
-# Maven build
-target/
-
-# IDE
-.idea/
-.vscode/
-
-# Environment variables and secrets
+# Frontend (React / Vite)
+node_modules/
+dist/
+dist-ssr/
+*.local
 .env
-.env.*
 
-# Log files
-*.log
+# Backend (Spring Boot / Maven)
+target/
+!.mvn/wrapper/maven-wrapper.jar
 
-# Java compiled files
-*.class
-
-# OS generated files
+# IDE & OS
+.vscode/
+.idea/
+*.iml
 .DS_Store
 Thumbs.db
