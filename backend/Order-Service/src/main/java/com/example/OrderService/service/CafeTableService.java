@@ -1,10 +1,11 @@
 package com.example.OrderService.service;
 
+import com.example.OrderService.dto.CafeTableRequest;
+import com.example.OrderService.dto.CafeTableResponse;
 import com.example.OrderService.entity.CafeTable;
+import com.example.OrderService.exception.ResourceNotFoundException;
 import com.example.OrderService.repository.CafeTableRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -17,34 +18,51 @@ public class CafeTableService {
         this.cafeTableRepository = cafeTableRepository;
     }
 
-    public List<CafeTable> getAll() {
-        return cafeTableRepository.findAll();
+    private CafeTableResponse toResponse(CafeTable table) {
+        return new CafeTableResponse(
+                table.getId(),
+                table.getTableName(),
+                table.getCapacity(),
+                table.getStatus()
+        );
     }
 
-    public CafeTable getById(Long id) {
+    private CafeTable findEntityById(Long id) {
         return cafeTableRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Không tìm thấy bàn ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bàn ID: " + id));
     }
 
-    public CafeTable create(CafeTable table) {
-        return cafeTableRepository.save(table);
+    public List<CafeTableResponse> getAll() {
+        return cafeTableRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public CafeTable update(Long id, CafeTable details) {
-        CafeTable existing = getById(id);
-        existing.setTableName(details.getTableName());
-        if (details.getCapacity() != null) {
-            existing.setCapacity(details.getCapacity());
+    public CafeTableResponse getById(Long id) {
+        return toResponse(findEntityById(id));
+    }
+
+    public CafeTableResponse create(CafeTableRequest request) {
+        CafeTable table = new CafeTable();
+        table.setTableName(request.tableName().trim());
+        table.setCapacity(request.capacity());
+        table.setStatus(request.status() != null && !request.status().isBlank() ? request.status() : "AVAILABLE");
+        return toResponse(cafeTableRepository.save(table));
+    }
+
+    public CafeTableResponse update(Long id, CafeTableRequest request) {
+        CafeTable existing = findEntityById(id);
+        existing.setTableName(request.tableName().trim());
+        existing.setCapacity(request.capacity());
+        if (request.status() != null && !request.status().isBlank()) {
+            existing.setStatus(request.status());
         }
-        if (details.getStatus() != null) {
-            existing.setStatus(details.getStatus());
-        }
-        return cafeTableRepository.save(existing);
+        return toResponse(cafeTableRepository.save(existing));
     }
 
     public void delete(Long id) {
-        CafeTable existing = getById(id);
+        CafeTable existing = findEntityById(id);
         cafeTableRepository.delete(existing);
     }
 }

@@ -122,21 +122,21 @@ public class OrderService {
         return toResponse(savedOrder);
     }
 
-    public OrderResponse update(Long id, Order details) {
+    public OrderResponse update(Long id, OrderUpdateRequest details) {
         Order existing = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng ID: " + id));
 
-        if (details.getStatus() != null) {
-            existing.setStatus(details.getStatus());
+        if (details.status() != null) {
+            existing.setStatus(details.status());
         }
-        if (details.getNote() != null) {
-            existing.setNote(details.getNote());
+        if (details.note() != null) {
+            existing.setNote(details.note());
         }
-        if (details.getOrderType() != null) {
-            existing.setOrderType(details.getOrderType());
+        if (details.orderType() != null) {
+            existing.setOrderType(details.orderType());
         }
-        if (details.getCustomerName() != null) {
-            existing.setCustomerName(details.getCustomerName());
+        if (details.customerName() != null) {
+            existing.setCustomerName(details.customerName());
         }
         return toResponse(orderRepository.save(existing));
     }

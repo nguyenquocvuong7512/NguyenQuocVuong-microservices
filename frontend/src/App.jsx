@@ -1,5 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import MenuListPage from "./pages/client/MenuListPage";
+import AdminLayout from "./layouts/AdminLayout";
+import CategoryAdminPage from "./pages/admin/CategoryAdminPage";
+import MenuItemAdminPage from "./pages/admin/MenuItemAdminPage";
+import TableAdminPage from "./pages/admin/TableAdminPage";
+import OrderAdminPage from "./pages/admin/OrderAdminPage";
 
 function App() {
   return (
@@ -7,6 +12,14 @@ function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/menu" replace />} />
         <Route path="/menu" element={<MenuListPage />} />
+
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<Navigate to="/admin/categories" replace />} />
+          <Route path="categories" element={<CategoryAdminPage />} />
+          <Route path="menu-items" element={<MenuItemAdminPage />} />
+          <Route path="tables" element={<TableAdminPage />} />
+          <Route path="orders" element={<OrderAdminPage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

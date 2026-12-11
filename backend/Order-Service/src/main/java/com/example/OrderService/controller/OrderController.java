@@ -3,7 +3,7 @@ package com.example.OrderService.controller;
 import com.example.OrderService.dto.MenuItemResponse;
 import com.example.OrderService.dto.OrderRequest;
 import com.example.OrderService.dto.OrderResponse;
-import com.example.OrderService.entity.Order;
+import com.example.OrderService.dto.OrderUpdateRequest;
 import com.example.OrderService.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -43,7 +43,7 @@ public class OrderController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<OrderResponse> update(@PathVariable Long id, @RequestBody Order details) {
+    public ResponseEntity<OrderResponse> update(@PathVariable Long id, @Valid @RequestBody OrderUpdateRequest details) {
         return ResponseEntity.ok(orderService.update(id, details));
     }
 

@@ -1,7 +1,9 @@
 package com.example.OrderService.controller;
 
-import com.example.OrderService.entity.CafeTable;
+import com.example.OrderService.dto.CafeTableRequest;
+import com.example.OrderService.dto.CafeTableResponse;
 import com.example.OrderService.service.CafeTableService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,23 +21,24 @@ public class CafeTableController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CafeTable>> getAll() {
+    public ResponseEntity<List<CafeTableResponse>> getAll() {
         return ResponseEntity.ok(cafeTableService.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CafeTable> getById(@PathVariable Long id) {
+    public ResponseEntity<CafeTableResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(cafeTableService.getById(id));
     }
 
     @PostMapping
-    public ResponseEntity<CafeTable> create(@RequestBody CafeTable table) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(cafeTableService.create(table));
+    public ResponseEntity<CafeTableResponse> create(@Valid @RequestBody CafeTableRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(cafeTableService.create(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<CafeTable> update(@PathVariable Long id, @RequestBody CafeTable details) {
-        return ResponseEntity.ok(cafeTableService.update(id, details));
+    public ResponseEntity<CafeTableResponse> update(@PathVariable Long id,
+            @Valid @RequestBody CafeTableRequest request) {
+        return ResponseEntity.ok(cafeTableService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
