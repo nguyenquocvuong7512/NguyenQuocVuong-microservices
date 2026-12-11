@@ -1,6 +1,6 @@
 package com.example.OrderService.controller;
 
-import com.example.OrderService.service.EmailService;
+import com.example.OrderService.messaging.EmailProducer;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/demo")
 public class AsyncDemoController {
 
-    private final EmailService emailService;
+    private final EmailProducer emailProducer;
 
-    public AsyncDemoController(EmailService emailService) {
-        this.emailService = emailService;
+    public AsyncDemoController(EmailProducer emailProducer) {
+        this.emailProducer = emailProducer;
     }
 
     @PostMapping("/order")
@@ -28,10 +28,10 @@ public class AsyncDemoController {
             return ResponseEntity.internalServerError().body("Xử lý đặt hàng bị gián đoạn.");
         }
 
-        emailService.sendEmail();
+        emailProducer.sendEmailMessage("Xác nhận đơn hàng mới lúc " + System.currentTimeMillis());
 
         long elapsedTime = System.currentTimeMillis() - startTime;
-        return ResponseEntity.ok("Đặt hàng thành công! Thời gian phản hồi: " + elapsedTime + " ms (Request thread: "
-                + Thread.currentThread().getName() + ")");
+        return ResponseEntity.ok("Đặt hàng thành công! Đã gửi yêu cầu email vào RabbitMQ. Thời gian phản hồi: "
+                + elapsedTime + " ms (Request thread: " + Thread.currentThread().getName() + ")");
     }
 }
