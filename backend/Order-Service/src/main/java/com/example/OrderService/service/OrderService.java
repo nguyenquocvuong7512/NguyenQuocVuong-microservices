@@ -6,6 +6,7 @@ import com.example.OrderService.entity.CafeTable;
 import com.example.OrderService.entity.Order;
 import com.example.OrderService.entity.OrderItem;
 import com.example.OrderService.exception.ResourceNotFoundException;
+import com.example.OrderService.messaging.OrderEventProducer;
 import com.example.OrderService.repository.CafeTableRepository;
 import com.example.OrderService.repository.OrderRepository;
 import org.springframework.stereotype.Service;
@@ -21,14 +22,17 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final CafeTableRepository cafeTableRepository;
     private final MenuClient menuClient;
+    private final OrderEventProducer orderEventProducer;
 
     public OrderService(
             OrderRepository orderRepository,
             CafeTableRepository cafeTableRepository,
-            MenuClient menuClient) {
+            MenuClient menuClient,
+            OrderEventProducer orderEventProducer) {
         this.orderRepository = orderRepository;
         this.cafeTableRepository = cafeTableRepository;
         this.menuClient = menuClient;
+        this.orderEventProducer = orderEventProducer;
     }
 
     public MenuItemResponse getMenuItem(Long menuItemId) {
@@ -119,6 +123,12 @@ public class OrderService {
         order.setTotalAmount(totalAmount);
 
         Order savedOrder = orderRepository.save(order);
+
+        List<OrderItemEvent> itemEvents = savedOrder.getItems().stream()
+                .map(item -> new OrderItemEvent(item.getMenuItemId(), item.getItemName(), item.getQuantity()))
+                .toList();
+        orderEventProducer.sendOrderCreatedEvent(new OrderCreatedEvent(savedOrder.getOrderCode(), itemEvents));
+
         return toResponse(savedOrder);
     }
 
