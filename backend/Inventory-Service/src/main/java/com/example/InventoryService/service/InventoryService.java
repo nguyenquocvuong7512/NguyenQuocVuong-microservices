@@ -29,13 +29,38 @@ public class InventoryService {
         return stockRepository.findAll();
     }
 
+    public MenuItemStock getStockById(Long id) {
+        return stockRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tồn kho ID: " + id));
+    }
+
     public MenuItemStock upsertStock(Long menuItemId, String itemName, Integer stockQuantity) {
+        if (menuItemId == null || stockQuantity == null || stockQuantity < 0) {
+            throw new IllegalArgumentException("menuItemId và stockQuantity (>= 0) không hợp lệ.");
+        }
         MenuItemStock stock = stockRepository.findByMenuItemId(menuItemId)
                 .orElseGet(MenuItemStock::new);
         stock.setMenuItemId(menuItemId);
         stock.setItemName(itemName);
         stock.setStockQuantity(stockQuantity);
         return stockRepository.save(stock);
+    }
+
+    public MenuItemStock updateStock(Long id, String itemName, Integer stockQuantity) {
+        if (stockQuantity == null || stockQuantity < 0) {
+            throw new IllegalArgumentException("stockQuantity phải >= 0.");
+        }
+        MenuItemStock stock = getStockById(id);
+        if (itemName != null) {
+            stock.setItemName(itemName);
+        }
+        stock.setStockQuantity(stockQuantity);
+        return stockRepository.save(stock);
+    }
+
+    public void deleteStock(Long id) {
+        MenuItemStock stock = getStockById(id);
+        stockRepository.delete(stock);
     }
 
     @Transactional
