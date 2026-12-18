@@ -3,6 +3,7 @@ package com.example.InventoryService.controller;
 import com.example.InventoryService.dto.InventoryRequest;
 import com.example.InventoryService.dto.InventoryResponse;
 import com.example.InventoryService.service.InventoryService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,7 +34,7 @@ public class InventoryController {
     }
 
     @PostMapping
-    public ResponseEntity<InventoryResponse> upsertStock(@RequestBody InventoryRequest request) {
+    public ResponseEntity<InventoryResponse> upsertStock(@Valid @RequestBody InventoryRequest request) {
         return ResponseEntity.ok(
                 InventoryResponse.fromEntity(
                         inventoryService.upsertStock(request.menuItemId(), request.itemName(), request.stockQuantity())
@@ -42,7 +43,7 @@ public class InventoryController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<InventoryResponse> updateStock(@PathVariable Long id, @RequestBody InventoryRequest request) {
+    public ResponseEntity<InventoryResponse> updateStock(@PathVariable Long id, @Valid @RequestBody InventoryRequest request) {
         return ResponseEntity.ok(
                 InventoryResponse.fromEntity(
                         inventoryService.updateStock(id, request.itemName(), request.stockQuantity())
