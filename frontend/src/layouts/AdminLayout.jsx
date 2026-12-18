@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { LayoutGrid, Coffee, Armchair, ClipboardList, Package, Store } from "lucide-react";
+import { LayoutGrid, Coffee, Armchair, ClipboardList, Package, CreditCard, Users, Store } from "lucide-react";
+import { getCurrentUser } from "../services/authService";
 
 const navItems = [
     { to: "/admin/categories", label: "Quản lý Danh mục", icon: LayoutGrid },
@@ -7,9 +8,12 @@ const navItems = [
     { to: "/admin/tables", label: "Quản lý Bàn", icon: Armchair },
     { to: "/admin/orders", label: "Quản lý Đơn hàng", icon: ClipboardList },
     { to: "/admin/inventory", label: "Quản lý Kho / Nguyên liệu", icon: Package },
+    { to: "/admin/payments", label: "Thanh toán & Doanh thu", icon: CreditCard },
+    { to: "/admin/customers", label: "Khách hàng", icon: Users },
 ];
 
 export default function AdminLayout() {
+    const currentUser = getCurrentUser();
     return (
         <div
             style={{
@@ -49,7 +53,9 @@ export default function AdminLayout() {
                         </div>
                         <div>
                             <h2 style={{ fontSize: 17, fontWeight: 700, margin: 0, color: "#111827" }}>Cafe Admin</h2>
-                            <span style={{ fontSize: 12, color: "#6B7280" }}>Bento Workspace</span>
+                            <span style={{ fontSize: 12, color: "#6B7280" }}>
+                                {currentUser.name} ({currentUser.role})
+                            </span>
                         </div>
                     </div>
 

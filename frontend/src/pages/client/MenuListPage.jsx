@@ -1,19 +1,24 @@
-import { useEffect, useState } from "react";
-import { Coffee, ShoppingBag, Plus, Minus, Sparkles, CheckCircle2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Coffee, CupSoda, ShoppingBag, Plus, Minus, Sparkles, Shield, Search } from "lucide-react";
 import { menuService } from "../../services/menuService";
 import { orderService } from "../../services/orderService";
+
+const FILTER_CATEGORIES = ["Tất cả", "Cà phê", "Trà sữa", "Trà trái cây", "Đá xay"];
 
 export default function MenuListPage() {
     const [menuItems, setMenuItems] = useState([]);
     const [cart, setCart] = useState([]);
+    const [customerId, setCustomerId] = useState("");
     const [loading, setLoading] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [activeCategory, setActiveCategory] = useState("Tất cả");
 
-    // 1. Lấy danh sách món từ Menu Service
     useEffect(() => {
         const fetchMenu = async () => {
             try {
                 const data = await menuService.getAll();
-                setMenuItems(data);
+                setMenuItems(Array.isArray(data) ? data : []);
             } catch (error) {
                 console.error("Lỗi tải thực đơn:", error);
             }
@@ -21,37 +26,36 @@ export default function MenuListPage() {
         fetchMenu();
     }, []);
 
-    // 2. Thêm món vào giỏ / tăng số lượng
-    const handleAddToCart = (item) => {
+    const filteredItems = useMemo(() => {
+        return menuItems.filter((item) => {
+            const matchesSearch = (item.name || "").toLowerCase().includes(searchQuery.trim().toLowerCase());
+            const catName = (item.categoryName || item.category?.name || "").toLowerCase();
+            const matchesCat =
+                activeCategory === "Tất cả" || catName.includes(activeCategory.toLowerCase());
+            return matchesSearch && matchesCat;
+        });
+    }, [menuItems, searchQuery, activeCategory]);
+
+    const addToCart = (item) => {
         setCart((prev) => {
-            const existing = prev.find((i) => i.id === item.id);
+            const existing = prev.find((c) => c.id === item.id);
             if (existing) {
-                return prev.map((i) =>
-                    i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
-                );
+                return prev.map((c) => (c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c));
             }
             return [...prev, { ...item, quantity: 1 }];
         });
     };
 
-    // 3. Cập nhật số lượng hoặc xóa khỏi giỏ
-    const handleUpdateQuantity = (id, delta) => {
+    const updateQuantity = (id, delta) => {
         setCart((prev) =>
             prev
-                .map((item) =>
-                    item.id === id ? { ...item, quantity: item.quantity + delta } : item
-                )
-                .filter((item) => item.quantity > 0)
+                .map((c) => (c.id === id ? { ...c, quantity: c.quantity + delta } : c))
+                .filter((c) => c.quantity > 0)
         );
     };
 
-    // 4. Tính tổng tiền tạm tính trên UI
-    const totalAmount = cart.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
-    );
+    const totalAmount = cart.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
 
-    // 5. Gửi yêu cầu tạo đơn sang Order Service (Câu C)
     const handleCreateOrder = async () => {
         if (cart.length === 0) {
             alert("Vui lòng chọn ít nhất 1 món!");
@@ -59,6 +63,7 @@ export default function MenuListPage() {
         }
 
         const orderData = {
+            customerId: customerId.trim() ? Number(customerId.trim()) : null,
             items: cart.map((item) => ({
                 menuItemId: item.id,
                 quantity: Number(item.quantity),
@@ -79,211 +84,213 @@ export default function MenuListPage() {
 
     return (
         <div
-            style={{
-                minHeight: "100vh",
-                background: "#FAF7F2",
-                color: "#2C221E",
-                fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
-                padding: "40px 24px",
-            }}
+            className="min-h-screen bg-[#FAF7F2] text-[#2C221E] px-4 sm:px-6 lg:px-8 py-8"
+            style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif" }}
         >
-            <div style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(300px, 1fr)", gap: 32, alignItems: "start" }}>
-                {/* Cột trái: Danh sách món */}
-                <div>
-                    <div style={{ marginBottom: 28 }}>
-                        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 999, background: "#EEF3EB", color: "#5A7D4C", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
-                            <Sparkles size={14} strokeWidth={1.8} />
+            <div className="max-w-7xl mx-auto">
+                {/* Header */}
+                <header className="flex flex-wrap items-start justify-between gap-4 mb-8">
+                    <div>
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF3EB] text-[#5A7D4C] text-xs font-semibold mb-3">
+                            <Sparkles size={13} strokeWidth={1.8} />
                             <span>Pha chế thủ công mỗi ngày</span>
                         </div>
                         <h1
-                            style={{
-                                fontFamily: "'Playfair Display', Georgia, serif",
-                                fontSize: 36,
-                                fontWeight: 700,
-                                margin: "0 0 8px",
-                                color: "#2C221E",
-                                letterSpacing: "-0.02em",
-                            }}
+                            className="text-3xl sm:text-4xl font-bold text-[#2C221E] tracking-tight"
+                            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
                         >
                             Thực đơn Quán Nước
                         </h1>
-                        <p style={{ margin: 0, color: "#6F5E57", fontSize: 15 }}>
+                        <p className="text-sm sm:text-base text-[#6F5E57] mt-1.5">
                             Chọn món yêu thích của bạn và gửi phiếu gọi món trực tiếp tới quầy.
                         </p>
                     </div>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 20 }}>
-                        {menuItems.map((item) => (
-                            <div
-                                key={item.id}
-                                style={{
-                                    background: "#FFFFFF",
-                                    border: "1px solid #EFE9E1",
-                                    borderRadius: 16,
-                                    padding: 20,
-                                    boxShadow: "0 2px 8px rgba(44, 34, 30, 0.04)",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    justifyContent: "space-between",
-                                    gap: 14,
-                                }}
-                            >
-                                <div>
-                                    <div style={{ width: 38, height: 38, borderRadius: 12, background: "#FAF7F2", color: "#6F4E37", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
-                                        <Coffee size={18} strokeWidth={1.7} />
-                                    </div>
-                                    <h4 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 600, color: "#2C221E" }}>
-                                        {item.name}
-                                    </h4>
-                                    <p style={{ margin: 0, color: "#C68B59", fontWeight: 700, fontSize: 15 }}>
-                                        {Number(item.price).toLocaleString("vi-VN")} ₫
-                                    </p>
-                                </div>
+                    {/* // TODO: Xóa nút này sau khi hoàn thiện Auth */}
+                    <Link
+                        to="/admin"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#EDE5D8] text-[#6F4E37] hover:bg-[#6F4E37] hover:text-white text-xs font-semibold shadow-sm transition"
+                    >
+                        <Shield size={14} strokeWidth={1.8} />
+                        <span>Quản trị</span>
+                    </Link>
+                </header>
 
-                                <button
-                                    onClick={() => handleAddToCart(item)}
-                                    style={{
-                                        width: "100%",
-                                        padding: "10px 14px",
-                                        background: "#6F4E37",
-                                        color: "#FFFFFF",
-                                        border: "none",
-                                        borderRadius: 12,
-                                        cursor: "pointer",
-                                        fontWeight: 600,
-                                        fontSize: 14,
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        gap: 6,
-                                    }}
-                                >
-                                    <Plus size={16} strokeWidth={1.8} />
-                                    <span>Thêm vào giỏ</span>
-                                </button>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                    {/* Cột trái: Tìm kiếm, Lọc & Lưới món nước */}
+                    <div className="lg:col-span-2 space-y-6">
+                        {/* Search & Category Filter */}
+                        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white p-3.5 rounded-2xl border border-[#EDE5D8] shadow-sm">
+                            <div className="relative flex-1">
+                                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9C8B82]" />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Tìm kiếm cà phê, trà sữa..."
+                                    className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#EDE5D8] bg-[#FAF7F2]/60 text-sm text-[#2C221E] placeholder:text-[#9C8B82] focus:border-[#6F4E37] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 transition"
+                                />
                             </div>
-                        ))}
-                    </div>
-                </div>
+                            <div className="flex flex-wrap gap-1.5">
+                                {FILTER_CATEGORIES.map((cat) => {
+                                    const active = activeCategory === cat;
+                                    return (
+                                        <button
+                                            key={cat}
+                                            type="button"
+                                            onClick={() => setActiveCategory(cat)}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                                                active
+                                                    ? "bg-[#6F4E37] text-white shadow-xs"
+                                                    : "bg-[#FAF7F2] text-[#6F5E57] hover:bg-[#EFE9E1]"
+                                            }`}
+                                        >
+                                            {cat}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
 
-                {/* Cột phải: Giỏ hàng & Đặt món */}
-                <div
-                    style={{
-                        background: "#FFFFFF",
-                        border: "1px solid #EFE9E1",
-                        borderRadius: 18,
-                        padding: 24,
-                        boxShadow: "0 4px 16px rgba(44, 34, 30, 0.05)",
-                        position: "sticky",
-                        top: 24,
-                    }}
-                >
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18, paddingBottom: 14, borderBottom: "1px solid #F3ECE4" }}>
-                        <ShoppingBag size={20} strokeWidth={1.8} color="#6F4E37" />
-                        <h3 style={{ margin: 0, fontFamily: "'Playfair Display', Georgia, serif", fontSize: 20, color: "#2C221E" }}>
-                            Phiếu gọi món ({cart.length})
-                        </h3>
-                    </div>
-
-                    {cart.length === 0 ? (
-                        <p style={{ color: "#8C7B75", fontSize: 14, textAlign: "center", padding: "24px 0" }}>
-                            Chưa có món nào được chọn.
-                        </p>
-                    ) : (
-                        <>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                                {cart.map((item) => (
+                        {/* Menu Grid */}
+                        {filteredItems.length === 0 ? (
+                            <div className="bg-white rounded-2xl border border-[#EDE5D8] p-12 text-center shadow-sm">
+                                <Coffee size={32} className="mx-auto text-[#C68B59] mb-3" strokeWidth={1.5} />
+                                <p className="text-sm text-[#6F5E57]">Không tìm thấy món nước phù hợp.</p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                                {filteredItems.map((item) => (
                                     <div
                                         key={item.id}
-                                        style={{
-                                            display: "flex",
-                                            justifyContent: "space-between",
-                                            alignItems: "center",
-                                            paddingBottom: 12,
-                                            borderBottom: "1px solid #F5F0EA",
-                                        }}
+                                        className="flex flex-col h-full bg-white rounded-xl border border-[#EDE5D8] p-4 shadow-sm hover:shadow-md transition"
                                     >
-                                        <div>
-                                            <div style={{ fontWeight: 600, fontSize: 14, color: "#2C221E" }}>{item.name}</div>
-                                            <div style={{ color: "#C68B59", fontSize: 13, fontWeight: 600, marginTop: 2 }}>
-                                                {Number(item.price).toLocaleString("vi-VN")} ₫
-                                            </div>
-                                        </div>
-                                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                            <button
-                                                onClick={() => handleUpdateQuantity(item.id, -1)}
-                                                style={{
-                                                    width: 28,
-                                                    height: 28,
-                                                    borderRadius: 8,
-                                                    border: "1px solid #E5DDD5",
-                                                    background: "#FAF7F2",
-                                                    color: "#2C221E",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    cursor: "pointer",
-                                                }}
-                                            >
-                                                <Minus size={14} />
-                                            </button>
-                                            <span style={{ minWidth: 20, textAlign: "center", fontWeight: 600, fontSize: 14 }}>
-                                                {item.quantity}
+                                        {/* Thumbnail 4:3 */}
+                                        <div className="relative aspect-[4/3] rounded-lg overflow-hidden mb-3.5 bg-gradient-to-br from-[#F5EDE2] to-[#E6D7C3] flex items-center justify-center">
+                                            {item.imageUrl ? (
+                                                <img
+                                                    src={item.imageUrl}
+                                                    alt={item.name}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                <CupSoda size={38} strokeWidth={1.5} className="text-[#6F4E37]/70" />
+                                            )}
+                                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-[11px] font-semibold text-[#5A7D4C] border border-[#EDE5D8]">
+                                                {item.categoryName || item.category?.name || "Đặc biệt"}
                                             </span>
-                                            <button
-                                                onClick={() => handleUpdateQuantity(item.id, 1)}
-                                                style={{
-                                                    width: 28,
-                                                    height: 28,
-                                                    borderRadius: 8,
-                                                    border: "1px solid #E5DDD5",
-                                                    background: "#FAF7F2",
-                                                    color: "#2C221E",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    cursor: "pointer",
-                                                }}
-                                            >
-                                                <Plus size={14} />
-                                            </button>
                                         </div>
+
+                                        <h3 className="text-base font-bold text-[#2C221E] line-clamp-2 mb-1">
+                                            {item.name}
+                                        </h3>
+                                        <p className="text-sm font-bold text-[#C68B59] mb-4">
+                                            {Number(item.price).toLocaleString("vi-VN")} ₫
+                                        </p>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => addToCart(item)}
+                                            className="mt-auto w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#6F4E37] hover:bg-[#5A3E2B] text-white text-xs font-semibold transition cursor-pointer"
+                                        >
+                                            <Plus size={14} strokeWidth={2} />
+                                            Thêm vào giỏ
+                                        </button>
                                     </div>
                                 ))}
                             </div>
+                        )}
+                    </div>
 
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 18, marginBottom: 16 }}>
-                                <span style={{ fontSize: 14, color: "#6F5E57", fontWeight: 500 }}>Tổng cộng</span>
-                                <span style={{ fontSize: 20, fontWeight: 700, color: "#2C221E" }}>
-                                    {totalAmount.toLocaleString("vi-VN")} ₫
-                                </span>
+                    {/* Cột phải: Phiếu gọi món */}
+                    <aside className="lg:sticky lg:top-6 bg-white rounded-2xl border border-[#EDE5D8] p-6 shadow-sm">
+                        <div className="flex items-center gap-2.5 pb-4 border-b border-[#EDE5D8]">
+                            <div className="w-9 h-9 rounded-xl bg-[#FAF7F2] text-[#6F4E37] flex items-center justify-center">
+                                <ShoppingBag size={18} strokeWidth={1.8} />
                             </div>
+                            <div>
+                                <h2
+                                    className="text-lg font-bold text-[#2C221E]"
+                                    style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                                >
+                                    Phiếu gọi món
+                                </h2>
+                                <p className="text-xs text-[#6F5E57]">{cart.length} món đã chọn</p>
+                            </div>
+                        </div>
 
-                            <button
-                                onClick={handleCreateOrder}
-                                disabled={loading}
-                                style={{
-                                    width: "100%",
-                                    padding: "12px 16px",
-                                    background: "#5A7D4C",
-                                    color: "#FFFFFF",
-                                    border: "none",
-                                    borderRadius: 12,
-                                    fontWeight: 600,
-                                    fontSize: 15,
-                                    cursor: loading ? "not-allowed" : "pointer",
-                                    opacity: loading ? 0.7 : 1,
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    gap: 8,
-                                }}
-                            >
-                                <CheckCircle2 size={18} strokeWidth={1.8} />
-                                <span>{loading ? "Đang gửi đơn..." : "Xác nhận Đặt món"}</span>
-                            </button>
-                        </>
-                    )}
+                        {cart.length === 0 ? (
+                            <div className="py-12 text-center">
+                                <ShoppingBag size={36} strokeWidth={1.4} className="mx-auto text-[#D5C7B8] mb-3" />
+                                <p className="text-sm text-[#6F5E57]">Giỏ hàng đang trống.</p>
+                                <p className="text-xs text-[#9C8B82] mt-1">Hãy chọn món nước bên trái nhé!</p>
+                            </div>
+                        ) : (
+                            <div className="mt-4 space-y-4">
+                                <div className="divide-y divide-[#F3ECE3] max-h-72 overflow-y-auto pr-1">
+                                    {cart.map((item) => (
+                                        <div key={item.id} className="py-3 flex items-center justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <div className="text-sm font-semibold text-[#2C221E] truncate">
+                                                    {item.name}
+                                                </div>
+                                                <div className="text-xs text-[#C68B59] font-medium">
+                                                    {Number(item.price).toLocaleString("vi-VN")} ₫
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updateQuantity(item.id, -1)}
+                                                    className="w-7 h-7 rounded-lg border border-[#EDE5D8] flex items-center justify-center text-[#6F4E37] hover:bg-[#FAF7F2] cursor-pointer"
+                                                >
+                                                    <Minus size={13} />
+                                                </button>
+                                                <span className="w-6 text-center text-xs font-bold">{item.quantity}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => updateQuantity(item.id, 1)}
+                                                    className="w-7 h-7 rounded-lg border border-[#EDE5D8] flex items-center justify-center text-[#6F4E37] hover:bg-[#FAF7F2] cursor-pointer"
+                                                >
+                                                    <Plus size={13} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="pt-3 border-t border-[#EDE5D8]">
+                                    <label className="block text-xs font-semibold text-[#6F5E57] mb-1.5">
+                                        Mã khách hàng (tùy chọn - tích điểm)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={customerId}
+                                        onChange={(e) => setCustomerId(e.target.value)}
+                                        placeholder="Để trống nếu là khách vãng lai"
+                                        className="w-full rounded-xl border border-[#EDE5D8] bg-[#FAF7F2]/60 px-3.5 py-2 text-sm text-[#2C221E] placeholder:text-[#9C8B82] focus:border-[#6F4E37] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 transition"
+                                    />
+                                </div>
+
+                                <div className="flex items-center justify-between pt-2">
+                                    <span className="text-sm font-medium text-[#6F5E57]">Tổng cộng</span>
+                                    <span className="text-xl font-bold text-[#2C221E]">
+                                        {totalAmount.toLocaleString("vi-VN")} ₫
+                                    </span>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={handleCreateOrder}
+                                    disabled={loading}
+                                    className="w-full py-3 px-4 rounded-xl bg-[#5A7D4C] hover:bg-[#4A683E] text-white text-sm font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer"
+                                >
+                                    {loading ? "Đang gửi..." : "Gửi phiếu gọi món"}
+                                </button>
+                            </div>
+                        )}
+                    </aside>
                 </div>
             </div>
         </div>

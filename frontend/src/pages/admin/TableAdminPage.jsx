@@ -1,26 +1,40 @@
 import { useEffect, useState } from "react";
+import { Plus, Trash2, Pencil, CheckCircle2, AlertCircle } from "lucide-react";
 import { tableService } from "../../services/tableService";
 import { extractApiError } from "../../utils/errorHelper";
+import { filterOutTrashed, getTrashItems, moveToTrash, restoreFromTrash } from "../../utils/trashHelper";
+import AdminModal from "../../components/admin/AdminModal";
+import TrashModal from "../../components/admin/TrashModal";
 
+const TRASH_KEY = "tables";
 const initialForm = { tableName: "", capacity: 4, status: "AVAILABLE" };
+const inputCls =
+    "w-full rounded-xl border border-gray-300 bg-gray-50/70 px-3.5 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-[#6F4E37] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 transition";
 
 export default function TableAdminPage() {
     const [tables, setTables] = useState([]);
+    const [trashItems, setTrashItems] = useState(() => getTrashItems(TRASH_KEY));
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [form, setForm] = useState(initialForm);
     const [editingId, setEditingId] = useState(null);
+    const [modalOpen, setModalOpen] = useState(false);
+    const [trashOpen, setTrashOpen] = useState(false);
     const [feedback, setFeedback] = useState(null);
     const [fieldErrors, setFieldErrors] = useState({});
+
+    const showFeedback = (type, text) => {
+        setFeedback({ type, text });
+        setTimeout(() => setFeedback(null), 3500);
+    };
 
     const fetchTables = async () => {
         try {
             setLoading(true);
             const data = await tableService.getAll();
-            setTables(data);
+            setTables(filterOutTrashed(TRASH_KEY, data));
         } catch (error) {
-            const err = extractApiError(error, "Không thể tải danh sách bàn");
-            setFeedback({ type: "error", text: err.message });
+            showFeedback("error", extractApiError(error, "Không thể tải danh sách bàn").message);
         } finally {
             setLoading(false);
         }
@@ -30,15 +44,26 @@ export default function TableAdminPage() {
         fetchTables();
     }, []);
 
-    const resetForm = () => {
+    const openCreate = () => {
         setForm(initialForm);
         setEditingId(null);
         setFieldErrors({});
+        setModalOpen(true);
+    };
+
+    const openEdit = (tbl) => {
+        setForm({
+            tableName: tbl.tableName || "",
+            capacity: tbl.capacity ?? 4,
+            status: tbl.status || "AVAILABLE",
+        });
+        setEditingId(tbl.id);
+        setFieldErrors({});
+        setModalOpen(true);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setFeedback(null);
         setFieldErrors({});
         const payload = {
             tableName: form.tableName,
@@ -49,146 +74,221 @@ export default function TableAdminPage() {
             setSubmitting(true);
             if (editingId) {
                 await tableService.update(editingId, payload);
-                setFeedback({ type: "success", text: "Cập nhật bàn thành công!" });
+                showFeedback("success", "Cập nhật bàn thành công");
             } else {
                 await tableService.create(payload);
-                setFeedback({ type: "success", text: "Thêm bàn thành công!" });
+                showFeedback("success", "Thêm bàn thành công");
             }
-            resetForm();
+            setModalOpen(false);
             await fetchTables();
         } catch (error) {
-            const err = extractApiError(error, "Thao tác thất bại");
-            setFeedback({ type: "error", text: err.message });
-            setFieldErrors(err.fieldErrors);
+            const err = extractApiError(error, "Lưu thông tin bàn thất bại");
+            setFieldErrors(err.fieldErrors || {});
+            showFeedback("error", err.message);
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleEdit = (table) => {
-        setEditingId(table.id);
-        setForm({
-            tableName: table.tableName || "",
-            capacity: table.capacity ?? 4,
-            status: table.status || "AVAILABLE",
-        });
-        setFieldErrors({});
-        setFeedback(null);
+    const handleSoftDelete = (tbl) => {
+        if (!window.confirm(`Chuyển "${tbl.tableName}" vào thùng rác?`)) return;
+        setTrashItems(moveToTrash(TRASH_KEY, tbl));
+        setTables((prev) => prev.filter((t) => t.id !== tbl.id));
+        showFeedback("success", `Đã chuyển "${tbl.tableName}" vào thùng rác`);
     };
 
-    const handleDelete = async (id, tableName) => {
-        if (!window.confirm(`Bạn có chắc muốn xóa bàn "${tableName}"?`)) return;
-        setFeedback(null);
+    const handleRestore = (tbl) => {
+        setTrashItems(restoreFromTrash(TRASH_KEY, tbl.id));
+        fetchTables();
+        showFeedback("success", `Đã khôi phục "${tbl.tableName}"`);
+    };
+
+    const handlePermanentDelete = async (tbl) => {
+        if (!window.confirm(`Xóa vĩnh viễn "${tbl.tableName}"?`)) return;
         try {
-            await tableService.remove(id);
-            setFeedback({ type: "success", text: "Xóa bàn thành công!" });
-            if (editingId === id) resetForm();
-            await fetchTables();
+            await tableService.remove(tbl.id);
+            setTrashItems(restoreFromTrash(TRASH_KEY, tbl.id));
+            showFeedback("success", `Đã xóa vĩnh viễn "${tbl.tableName}"`);
         } catch (error) {
-            const err = extractApiError(error, "Không thể xóa bàn");
-            setFeedback({ type: "error", text: err.message });
+            showFeedback("error", extractApiError(error, "Không thể xóa vĩnh viễn bàn").message);
         }
     };
 
     return (
-        <div>
-            <h1 style={{ marginTop: 0 }}>Quản lý Bàn</h1>
-
+        <div className="space-y-6">
             {feedback && (
-                <div style={{
-                    padding: "10px 14px",
-                    marginBottom: 16,
-                    borderRadius: 6,
-                    background: feedback.type === "success" ? "#dcfce7" : "#fee2e2",
-                    color: feedback.type === "success" ? "#166534" : "#991b1b",
-                }}>
-                    {feedback.text}
+                <div
+                    className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium ${
+                        feedback.type === "success"
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                            : "bg-red-50 border-red-200 text-red-800"
+                    }`}
+                >
+                    {feedback.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+                    <span>{feedback.text}</span>
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ background: "#fff", padding: 16, borderRadius: 8, marginBottom: 20, boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
-                <h3 style={{ marginTop: 0 }}>{editingId ? "Cập nhật bàn" : "Thêm bàn mới"}</h3>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-900">Quản lý Bàn</h1>
+                    <p className="text-sm text-gray-500 mt-1">Theo dõi sơ đồ bàn, sức chứa và trạng thái phục vụ</p>
+                </div>
+                <div className="flex items-center gap-2.5">
+                    <button
+                        type="button"
+                        onClick={() => setTrashOpen(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition cursor-pointer"
+                    >
+                        <Trash2 size={16} />
+                        <span>Thùng rác</span>
+                        <span className="px-2 py-0.5 rounded-full bg-gray-100 text-xs font-bold text-gray-700">
+                            {trashItems.length}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={openCreate}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#6F4E37] hover:bg-[#5A3E2B] text-white text-sm font-semibold transition cursor-pointer"
+                    >
+                        <Plus size={16} />
+                        Thêm mới
+                    </button>
+                </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
+                {loading ? (
+                    <div className="p-10 text-center text-sm text-gray-500">Đang tải dữ liệu...</div>
+                ) : tables.length === 0 ? (
+                    <div className="p-10 text-center text-sm text-gray-500">Chưa có bàn nào.</div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-[#F9FAFB] text-xs font-semibold text-gray-500 uppercase border-b border-gray-200">
+                                    <th className="px-5 py-3.5">ID</th>
+                                    <th className="px-5 py-3.5">Tên bàn</th>
+                                    <th className="px-5 py-3.5">Sức chứa</th>
+                                    <th className="px-5 py-3.5">Trạng thái</th>
+                                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100 text-sm">
+                                {tables.map((tbl) => (
+                                    <tr key={tbl.id} className="hover:bg-gray-50/60">
+                                        <td className="px-5 py-3.5 text-gray-500">#{tbl.id}</td>
+                                        <td className="px-5 py-3.5 font-semibold text-gray-900">{tbl.tableName}</td>
+                                        <td className="px-5 py-3.5 text-gray-600">{tbl.capacity} chỗ</td>
+                                        <td className="px-5 py-3.5">
+                                            <span
+                                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                                                    tbl.status === "AVAILABLE"
+                                                        ? "bg-emerald-50 text-emerald-700"
+                                                        : "bg-amber-50 text-amber-800"
+                                                }`}
+                                            >
+                                                {tbl.status}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5 text-right">
+                                            <div className="inline-flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openEdit(tbl)}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FDF3E7] text-[#B45309] border border-[#FDE68A] text-xs font-semibold hover:bg-amber-100 cursor-pointer"
+                                                >
+                                                    <Pencil size={13} />
+                                                    Sửa
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSoftDelete(tbl)}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] text-xs font-semibold hover:bg-red-100 cursor-pointer"
+                                                >
+                                                    <Trash2 size={13} />
+                                                    Xóa
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            <AdminModal
+                open={modalOpen}
+                title={editingId ? "Cập nhật bàn" : "Thêm bàn mới"}
+                onClose={() => setModalOpen(false)}
+            >
+                <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label style={{ display: "block", marginBottom: 4, fontWeight: 500 }}>Tên bàn *</label>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Tên bàn</label>
                         <input
                             type="text"
                             value={form.tableName}
                             onChange={(e) => setForm({ ...form, tableName: e.target.value })}
-                            placeholder="VD: Bàn 01"
-                            style={{ width: "100%", padding: 8, boxSizing: "border-box" }}
+                            placeholder="Ví dụ: Bàn 01"
+                            className={inputCls}
+                            required
                         />
-                        {fieldErrors.tableName && <small style={{ color: "#dc2626" }}>{fieldErrors.tableName}</small>}
+                        {fieldErrors.tableName && <p className="text-xs text-red-600 mt-1">{fieldErrors.tableName}</p>}
                     </div>
-                    <div>
-                        <label style={{ display: "block", marginBottom: 4, fontWeight: 500 }}>Sức chứa *</label>
-                        <input
-                            type="number"
-                            min={1}
-                            value={form.capacity}
-                            onChange={(e) => setForm({ ...form, capacity: e.target.value })}
-                            style={{ width: "100%", padding: 8, boxSizing: "border-box" }}
-                        />
-                        {fieldErrors.capacity && <small style={{ color: "#dc2626" }}>{fieldErrors.capacity}</small>}
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Sức chứa</label>
+                            <input
+                                type="number"
+                                min="1"
+                                value={form.capacity}
+                                onChange={(e) => setForm({ ...form, capacity: e.target.value })}
+                                className={inputCls}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Trạng thái</label>
+                            <select
+                                value={form.status}
+                                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                                className={inputCls}
+                            >
+                                <option value="AVAILABLE">AVAILABLE</option>
+                                <option value="OCCUPIED">OCCUPIED</option>
+                                <option value="RESERVED">RESERVED</option>
+                            </select>
+                        </div>
                     </div>
-                    <div>
-                        <label style={{ display: "block", marginBottom: 4, fontWeight: 500 }}>Trạng thái</label>
-                        <select
-                            value={form.status}
-                            onChange={(e) => setForm({ ...form, status: e.target.value })}
-                            style={{ width: "100%", padding: 8, boxSizing: "border-box" }}
+                    <div className="flex justify-end gap-2 pt-2">
+                        <button
+                            type="button"
+                            onClick={() => setModalOpen(false)}
+                            className="px-4 py-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
                         >
-                            <option value="AVAILABLE">Trống (AVAILABLE)</option>
-                            <option value="OCCUPIED">Đang có khách (OCCUPIED)</option>
-                            <option value="RESERVED">Đã đặt trước (RESERVED)</option>
-                        </select>
-                    </div>
-                </div>
-                <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
-                    <button type="submit" disabled={submitting} style={{ padding: "8px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer" }}>
-                        {submitting ? "Đang lưu..." : editingId ? "Cập nhật" : "Thêm mới"}
-                    </button>
-                    {editingId && (
-                        <button type="button" onClick={resetForm} style={{ padding: "8px 16px", background: "#e5e7eb", border: "none", borderRadius: 6, cursor: "pointer" }}>
                             Hủy
                         </button>
-                    )}
-                </div>
-            </form>
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="px-4 py-2 rounded-xl bg-[#6F4E37] hover:bg-[#5A3E2B] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                        >
+                            {submitting ? "Đang lưu..." : editingId ? "Cập nhật" : "Lưu"}
+                        </button>
+                    </div>
+                </form>
+            </AdminModal>
 
-            <div style={{ background: "#fff", borderRadius: 8, boxShadow: "0 1px 3px rgba(0,0,0,0.08)", overflow: "hidden" }}>
-                {loading ? (
-                    <p style={{ padding: 16 }}>Đang tải dữ liệu...</p>
-                ) : tables.length === 0 ? (
-                    <p style={{ padding: 16, color: "#6b7280" }}>Chưa có bàn nào.</p>
-                ) : (
-                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                        <thead>
-                            <tr style={{ background: "#f9fafb", textAlign: "left", borderBottom: "1px solid #e5e7eb" }}>
-                                <th style={{ padding: 12 }}>ID</th>
-                                <th style={{ padding: 12 }}>Tên bàn</th>
-                                <th style={{ padding: 12 }}>Sức chứa</th>
-                                <th style={{ padding: 12 }}>Trạng thái</th>
-                                <th style={{ padding: 12, width: 160 }}>Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {tables.map((t) => (
-                                <tr key={t.id} style={{ borderBottom: "1px solid #f3f4f6" }}>
-                                    <td style={{ padding: 12 }}>{t.id}</td>
-                                    <td style={{ padding: 12, fontWeight: 500 }}>{t.tableName}</td>
-                                    <td style={{ padding: 12 }}>{t.capacity} người</td>
-                                    <td style={{ padding: 12 }}>{t.status}</td>
-                                    <td style={{ padding: 12, display: "flex", gap: 8 }}>
-                                        <button onClick={() => handleEdit(t)} style={{ padding: "6px 10px", background: "#f59e0b", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}>Sửa</button>
-                                        <button onClick={() => handleDelete(t.id, t.tableName)} style={{ padding: "6px 10px", background: "#ef4444", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}>Xóa</button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                )}
-            </div>
+            <TrashModal
+                open={trashOpen}
+                onClose={() => setTrashOpen(false)}
+                title="Thùng rác Bàn"
+                items={trashItems}
+                renderLabel={(t) => `${t.tableName} (${t.capacity} chỗ)`}
+                onRestore={handleRestore}
+                onPermanentDelete={handlePermanentDelete}
+            />
         </div>
     );
 }

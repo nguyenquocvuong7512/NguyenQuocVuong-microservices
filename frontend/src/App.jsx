@@ -6,6 +6,8 @@ import MenuItemAdminPage from "./pages/admin/MenuItemAdminPage";
 import TableAdminPage from "./pages/admin/TableAdminPage";
 import OrderAdminPage from "./pages/admin/OrderAdminPage";
 import InventoryAdminPage from "./pages/admin/InventoryAdminPage";
+import PaymentAdminPage from "./pages/admin/PaymentAdminPage";
+import CustomerAdminPage from "./pages/admin/CustomerAdminPage";
 
 function App() {
   return (
@@ -21,6 +23,8 @@ function App() {
           <Route path="tables" element={<TableAdminPage />} />
           <Route path="orders" element={<OrderAdminPage />} />
           <Route path="inventory" element={<InventoryAdminPage />} />
+          <Route path="payments" element={<PaymentAdminPage />} />
+          <Route path="customers" element={<CustomerAdminPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

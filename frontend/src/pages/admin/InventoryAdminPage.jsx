@@ -1,16 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { Package, Plus, RefreshCw, Search, AlertTriangle, CheckCircle2, Trash2, Edit3, X } from "lucide-react";
+import { Plus, Search, Trash2, Pencil, CheckCircle2, AlertCircle } from "lucide-react";
 import { inventoryService } from "../../services/inventoryService";
+import { filterOutTrashed, getTrashItems, moveToTrash, restoreFromTrash } from "../../utils/trashHelper";
+import AdminModal from "../../components/admin/AdminModal";
+import TrashModal from "../../components/admin/TrashModal";
+
+const TRASH_KEY = "inventories";
+const inputCls =
+    "w-full rounded-xl border border-gray-300 bg-gray-50/70 px-3.5 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-[#6F4E37] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6F4E37]/15 transition";
 
 export default function InventoryAdminPage() {
     const [items, setItems] = useState([]);
+    const [trashItems, setTrashItems] = useState(() => getTrashItems(TRASH_KEY));
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
-    const [statusFilter, setStatusFilter] = useState("ALL");
     const [toast, setToast] = useState(null);
 
     const [form, setForm] = useState({ menuItemId: "", itemName: "", stockQuantity: "" });
     const [editingId, setEditingId] = useState(null);
+    const [modalOpen, setModalOpen] = useState(false);
+    const [trashOpen, setTrashOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     const showToast = (message, type = "success") => {
@@ -22,8 +31,8 @@ export default function InventoryAdminPage() {
         setLoading(true);
         try {
             const res = await inventoryService.getAll();
-            setItems(Array.isArray(res.data) ? res.data : []);
-        } catch (err) {
+            setItems(filterOutTrashed(TRASH_KEY, Array.isArray(res.data) ? res.data : []));
+        } catch {
             showToast("Không thể tải dữ liệu kho từ Inventory-Service (8083)", "error");
         } finally {
             setLoading(false);
@@ -34,423 +43,258 @@ export default function InventoryAdminPage() {
         fetchInventory();
     }, []);
 
-    const getStockStatus = (qty) => {
-        if (qty <= 0) return { key: "OUT", label: "Hết hàng", bg: "#FEE2E2", color: "#B91C1C", border: "#FECACA" };
-        if (qty <= 10) return { key: "LOW", label: "Sắp hết", bg: "#FFEDD5", color: "#C2410C", border: "#FED7AA" };
-        return { key: "OK", label: "Còn hàng", bg: "#DCFCE7", color: "#15803D", border: "#BBF7D0" };
-    };
-
     const filteredItems = useMemo(() => {
-        return items.filter((item) => {
-            const matchText =
-                item.itemName?.toLowerCase().includes(search.toLowerCase()) ||
-                String(item.menuItemId).includes(search.trim());
-            const status = getStockStatus(item.stockQuantity ?? 0).key;
-            const matchStatus = statusFilter === "ALL" || status === statusFilter;
-            return matchText && matchStatus;
-        });
-    }, [items, search, statusFilter]);
+        return items.filter((it) =>
+            (it.itemName || "").toLowerCase().includes(search.trim().toLowerCase())
+        );
+    }, [items, search]);
 
-    const stats = useMemo(() => {
-        const total = items.length;
-        const low = items.filter((i) => i.stockQuantity > 0 && i.stockQuantity <= 10).length;
-        const out = items.filter((i) => i.stockQuantity <= 0).length;
-        return { total, low, out };
-    }, [items]);
-
-    const resetForm = () => {
+    const openCreate = () => {
         setForm({ menuItemId: "", itemName: "", stockQuantity: "" });
         setEditingId(null);
+        setModalOpen(true);
+    };
+
+    const openEdit = (item) => {
+        setForm({
+            menuItemId: item.menuItemId ?? "",
+            itemName: item.itemName ?? "",
+            stockQuantity: item.stockQuantity ?? 0,
+        });
+        setEditingId(item.id);
+        setModalOpen(true);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const menuItemId = Number(form.menuItemId);
-        const stockQuantity = Number(form.stockQuantity);
-        if (!form.itemName.trim()) {
-            showToast("Vui lòng nhập tên món / nguyên liệu", "error");
-            return;
-        }
-        if (!editingId && (!menuItemId || menuItemId <= 0)) {
-            showToast("Mã món (menuItemId) phải là số dương", "error");
-            return;
-        }
-        if (Number.isNaN(stockQuantity) || stockQuantity < 0) {
-            showToast("Số lượng tồn phải >= 0", "error");
-            return;
-        }
-
         setSubmitting(true);
         try {
+            const payload = {
+                menuItemId: Number(form.menuItemId),
+                itemName: form.itemName.trim(),
+                stockQuantity: Number(form.stockQuantity),
+            };
             if (editingId) {
-                await inventoryService.update(editingId, {
-                    itemName: form.itemName.trim(),
-                    stockQuantity,
-                });
-                showToast("Đã cập nhật tồn kho thành công");
+                await inventoryService.update(editingId, payload);
+                showToast("Cập nhật tồn kho thành công");
             } else {
-                await inventoryService.upsert({
-                    menuItemId,
-                    itemName: form.itemName.trim(),
-                    stockQuantity,
-                });
-                showToast("Đã thêm / cập nhật tồn kho thành công");
+                await inventoryService.create(payload);
+                showToast("Thêm tồn kho thành công");
             }
-            resetForm();
-            fetchInventory();
+            setModalOpen(false);
+            await fetchInventory();
         } catch (err) {
-            showToast(err.response?.data?.message || "Lỗi khi lưu tồn kho", "error");
+            showToast(err.response?.data?.message || "Lưu tồn kho thất bại", "error");
         } finally {
             setSubmitting(false);
         }
     };
 
-    const handleEdit = (item) => {
-        setEditingId(item.id);
-        setForm({
-            menuItemId: String(item.menuItemId ?? ""),
-            itemName: item.itemName ?? "",
-            stockQuantity: String(item.stockQuantity ?? 0),
-        });
+    const handleSoftDelete = (item) => {
+        if (!window.confirm(`Chuyển "${item.itemName}" vào thùng rác?`)) return;
+        setTrashItems(moveToTrash(TRASH_KEY, item));
+        setItems((prev) => prev.filter((x) => x.id !== item.id));
+        showToast(`Đã chuyển "${item.itemName}" vào thùng rác`);
     };
 
-    const handleDelete = async (id) => {
-        if (!window.confirm("Bạn có chắc muốn xóa mục tồn kho này?")) return;
+    const handleRestore = (item) => {
+        setTrashItems(restoreFromTrash(TRASH_KEY, item.id));
+        fetchInventory();
+        showToast(`Đã khôi phục "${item.itemName}"`);
+    };
+
+    const handlePermanentDelete = async (item) => {
+        if (!window.confirm(`Xóa vĩnh viễn "${item.itemName}"?`)) return;
         try {
-            await inventoryService.remove(id);
-            showToast("Đã xóa mục tồn kho");
-            fetchInventory();
+            await inventoryService.remove(item.id);
+            setTrashItems(restoreFromTrash(TRASH_KEY, item.id));
+            showToast(`Đã xóa vĩnh viễn "${item.itemName}"`);
         } catch {
-            showToast("Không thể xóa mục tồn kho", "error");
+            showToast("Không thể xóa vĩnh viễn mục kho", "error");
         }
     };
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div className="space-y-6">
             {toast && (
                 <div
-                    style={{
-                        position: "fixed",
-                        top: 20,
-                        right: 20,
-                        zIndex: 50,
-                        padding: "12px 18px",
-                        borderRadius: 14,
-                        background: toast.type === "error" ? "#FEF2F2" : "#ECFDF5",
-                        color: toast.type === "error" ? "#B91C1C" : "#047857",
-                        border: `1px solid ${toast.type === "error" ? "#FECACA" : "#A7F3D0"}`,
-                        boxShadow: "0 10px 25px rgba(0,0,0,0.08)",
-                        fontWeight: 500,
-                        fontSize: 14,
-                    }}
+                    className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium ${
+                        toast.type === "success"
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                            : "bg-red-50 border-red-200 text-red-800"
+                    }`}
                 >
-                    {toast.message}
+                    {toast.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+                    <span>{toast.message}</span>
                 </div>
             )}
 
-            {/* Header */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#111827" }}>Quản lý Kho & Tồn kho</h1>
-                    <p style={{ margin: "4px 0 0", fontSize: 14, color: "#6B7280" }}>
-                        Đồng bộ tự động với Order-Service qua RabbitMQ (Inventory-Service :8083)
-                    </p>
+                    <h1 className="text-2xl font-bold text-gray-900">Quản lý Kho / Nguyên liệu</h1>
+                    <p className="text-sm text-gray-500 mt-1">Theo dõi số lượng tồn kho và tự động trừ khi có đơn hàng</p>
                 </div>
-                <button
-                    onClick={fetchInventory}
-                    style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 8,
-                        padding: "10px 16px",
-                        borderRadius: 14,
-                        border: "1px solid #E5E7EB",
-                        background: "#FFFFFF",
-                        color: "#374151",
-                        fontWeight: 600,
-                        fontSize: 14,
-                        cursor: "pointer",
-                    }}
-                >
-                    <RefreshCw size={16} /> Làm mới
-                </button>
-            </div>
-
-            {/* Bento Summary Cards */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
-                <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 20, padding: 20, display: "flex", alignItems: "center", gap: 14 }}>
-                    <div style={{ width: 44, height: 44, borderRadius: 14, background: "#FEF3C7", color: "#B45309", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <Package size={22} />
-                    </div>
-                    <div>
-                        <div style={{ fontSize: 13, color: "#6B7280" }}>Tổng mặt hàng</div>
-                        <div style={{ fontSize: 22, fontWeight: 700, color: "#111827" }}>{stats.total}</div>
-                    </div>
-                </div>
-                <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 20, padding: 20, display: "flex", alignItems: "center", gap: 14 }}>
-                    <div style={{ width: 44, height: 44, borderRadius: 14, background: "#FFEDD5", color: "#C2410C", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <AlertTriangle size={22} />
-                    </div>
-                    <div>
-                        <div style={{ fontSize: 13, color: "#6B7280" }}>Sắp hết hàng (≤ 10)</div>
-                        <div style={{ fontSize: 22, fontWeight: 700, color: "#C2410C" }}>{stats.low}</div>
-                    </div>
-                </div>
-                <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 20, padding: 20, display: "flex", alignItems: "center", gap: 14 }}>
-                    <div style={{ width: 44, height: 44, borderRadius: 14, background: "#FEE2E2", color: "#B91C1C", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <CheckCircle2 size={22} />
-                    </div>
-                    <div>
-                        <div style={{ fontSize: 13, color: "#6B7280" }}>Đã hết hàng</div>
-                        <div style={{ fontSize: 22, fontWeight: 700, color: "#B91C1C" }}>{stats.out}</div>
-                    </div>
+                <div className="flex items-center gap-2.5">
+                    <button
+                        type="button"
+                        onClick={() => setTrashOpen(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition cursor-pointer"
+                    >
+                        <Trash2 size={16} />
+                        <span>Thùng rác</span>
+                        <span className="px-2 py-0.5 rounded-full bg-gray-100 text-xs font-bold text-gray-700">
+                            {trashItems.length}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={openCreate}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#6F4E37] hover:bg-[#5A3E2B] text-white text-sm font-semibold transition cursor-pointer"
+                    >
+                        <Plus size={16} />
+                        Thêm mới
+                    </button>
                 </div>
             </div>
 
-            {/* Bento Form Card */}
-            <form
-                onSubmit={handleSubmit}
-                style={{
-                    background: "#FFFFFF",
-                    border: "1px solid #E5E7EB",
-                    borderRadius: 20,
-                    padding: 20,
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                    gap: 12,
-                    alignItems: "end",
-                }}
-            >
-                <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6 }}>
-                        Mã món (Menu ID)
-                    </label>
-                    <input
-                        type="number"
-                        min="1"
-                        disabled={Boolean(editingId)}
-                        placeholder="VD: 1"
-                        value={form.menuItemId}
-                        onChange={(e) => setForm({ ...form, menuItemId: e.target.value })}
-                        style={{
-                            width: "100%",
-                            padding: "10px 12px",
-                            borderRadius: 12,
-                            border: "1px solid #E5E7EB",
-                            background: editingId ? "#F3F4F6" : "#FFFFFF",
-                            fontSize: 14,
-                            boxSizing: "border-box",
-                        }}
-                    />
-                </div>
-                <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6 }}>
-                        Tên món / Nguyên liệu
-                    </label>
+            <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+                <div className="relative max-w-md">
+                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                         type="text"
-                        placeholder="VD: Trà sữa Oolong"
-                        value={form.itemName}
-                        onChange={(e) => setForm({ ...form, itemName: e.target.value })}
-                        style={{
-                            width: "100%",
-                            padding: "10px 12px",
-                            borderRadius: 12,
-                            border: "1px solid #E5E7EB",
-                            fontSize: 14,
-                            boxSizing: "border-box",
-                        }}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Tìm theo tên món / nguyên liệu..."
+                        className={`${inputCls} pl-10`}
                     />
                 </div>
-                <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 6 }}>
-                        Số lượng tồn
-                    </label>
-                    <input
-                        type="number"
-                        min="0"
-                        placeholder="VD: 50"
-                        value={form.stockQuantity}
-                        onChange={(e) => setForm({ ...form, stockQuantity: e.target.value })}
-                        style={{
-                            width: "100%",
-                            padding: "10px 12px",
-                            borderRadius: 12,
-                            border: "1px solid #E5E7EB",
-                            fontSize: 14,
-                            boxSizing: "border-box",
-                        }}
-                    />
-                </div>
-                <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                        type="submit"
-                        disabled={submitting}
-                        style={{
-                            flex: 1,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 6,
-                            padding: "10px 16px",
-                            borderRadius: 12,
-                            border: "none",
-                            background: "#E07A5F",
-                            color: "#FFFFFF",
-                            fontWeight: 600,
-                            fontSize: 14,
-                            cursor: "pointer",
-                        }}
-                    >
-                        <Plus size={16} /> {editingId ? "Cập nhật" : "Lưu tồn kho"}
-                    </button>
-                    {editingId && (
-                        <button
-                            type="button"
-                            onClick={resetForm}
-                            style={{
-                                padding: "10px 12px",
-                                borderRadius: 12,
-                                border: "1px solid #E5E7EB",
-                                background: "#FFFFFF",
-                                color: "#4B5563",
-                                cursor: "pointer",
-                            }}
-                        >
-                            <X size={16} />
-                        </button>
-                    )}
-                </div>
-            </form>
+            </div>
 
-            {/* Bento Table Card */}
-            <div style={{ background: "#FFFFFF", border: "1px solid #E5E7EB", borderRadius: 20, padding: 20 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
-                    <div style={{ position: "relative", minWidth: 260, flex: 1, maxWidth: 360 }}>
-                        <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#9CA3AF" }} />
-                        <input
-                            type="text"
-                            placeholder="Tìm theo tên hoặc mã món..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            style={{
-                                width: "100%",
-                                padding: "9px 12px 9px 36px",
-                                borderRadius: 12,
-                                border: "1px solid #E5E7EB",
-                                fontSize: 14,
-                                boxSizing: "border-box",
-                            }}
-                        />
-                    </div>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        {[
-                            { key: "ALL", label: "Tất cả" },
-                            { key: "OK", label: "Còn hàng" },
-                            { key: "LOW", label: "Sắp hết" },
-                            { key: "OUT", label: "Hết hàng" },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                onClick={() => setStatusFilter(tab.key)}
-                                style={{
-                                    padding: "8px 14px",
-                                    borderRadius: 12,
-                                    border: "1px solid #E5E7EB",
-                                    background: statusFilter === tab.key ? "#8B5A2B" : "#F9FAFB",
-                                    color: statusFilter === tab.key ? "#FFFFFF" : "#374151",
-                                    fontSize: 13,
-                                    fontWeight: 600,
-                                    cursor: "pointer",
-                                }}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
                 {loading ? (
-                    <div style={{ padding: 40, textAlign: "center", color: "#6B7280" }}>Đang tải dữ liệu tồn kho...</div>
+                    <div className="p-10 text-center text-sm text-gray-500">Đang tải dữ liệu...</div>
                 ) : filteredItems.length === 0 ? (
-                    <div style={{ padding: 40, textAlign: "center", color: "#6B7280" }}>
-                        Chưa có dữ liệu tồn kho phù hợp.
-                    </div>
+                    <div className="p-10 text-center text-sm text-gray-500">Không có dữ liệu tồn kho.</div>
                 ) : (
-                    <div style={{ overflowX: "auto" }}>
-                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr style={{ borderBottom: "1px solid #E5E7EB", textAlign: "left", color: "#6B7280" }}>
-                                    <th style={{ padding: "12px 10px" }}>Mã món</th>
-                                    <th style={{ padding: "12px 10px" }}>Tên món / Nguyên liệu</th>
-                                    <th style={{ padding: "12px 10px" }}>Số lượng tồn</th>
-                                    <th style={{ padding: "12px 10px" }}>Trạng thái</th>
-                                    <th style={{ padding: "12px 10px", textAlign: "right" }}>Thao tác</th>
+                                <tr className="bg-[#F9FAFB] text-xs font-semibold text-gray-500 uppercase border-b border-gray-200">
+                                    <th className="px-5 py-3.5">MenuItem ID</th>
+                                    <th className="px-5 py-3.5">Tên món / Nguyên liệu</th>
+                                    <th className="px-5 py-3.5">Tồn kho</th>
+                                    <th className="px-5 py-3.5 text-right">Thao tác</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                {filteredItems.map((item) => {
-                                    const badge = getStockStatus(item.stockQuantity ?? 0);
-                                    return (
-                                        <tr key={item.id} style={{ borderBottom: "1px solid #F3F4F6" }}>
-                                            <td style={{ padding: "12px 10px", fontWeight: 600, color: "#374151" }}>#{item.menuItemId}</td>
-                                            <td style={{ padding: "12px 10px", fontWeight: 500, color: "#111827" }}>{item.itemName}</td>
-                                            <td style={{ padding: "12px 10px", fontWeight: 700, color: "#111827" }}>{item.stockQuantity}</td>
-                                            <td style={{ padding: "12px 10px" }}>
-                                                <span
-                                                    style={{
-                                                        display: "inline-block",
-                                                        padding: "4px 10px",
-                                                        borderRadius: 999,
-                                                        fontSize: 12,
-                                                        fontWeight: 600,
-                                                        background: badge.bg,
-                                                        color: badge.color,
-                                                        border: `1px solid ${badge.border}`,
-                                                    }}
-                                                >
-                                                    {badge.label}
-                                                </span>
-                                            </td>
-                                            <td style={{ padding: "12px 10px", textAlign: "right" }}>
+                            <tbody className="divide-y divide-gray-100 text-sm">
+                                {filteredItems.map((item) => (
+                                    <tr key={item.id} className="hover:bg-gray-50/60">
+                                        <td className="px-5 py-3.5 text-gray-500">#{item.menuItemId}</td>
+                                        <td className="px-5 py-3.5 font-semibold text-gray-900">{item.itemName}</td>
+                                        <td className="px-5 py-3.5">
+                                            <span
+                                                className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
+                                                    item.stockQuantity <= 5
+                                                        ? "bg-red-50 text-red-700"
+                                                        : "bg-emerald-50 text-emerald-700"
+                                                }`}
+                                            >
+                                                {item.stockQuantity}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-3.5 text-right">
+                                            <div className="inline-flex items-center gap-2">
                                                 <button
-                                                    onClick={() => handleEdit(item)}
-                                                    title="Chỉnh sửa"
-                                                    style={{
-                                                        padding: "6px 10px",
-                                                        borderRadius: 10,
-                                                        border: "1px solid #E5E7EB",
-                                                        background: "#FFFFFF",
-                                                        color: "#374151",
-                                                        cursor: "pointer",
-                                                        marginRight: 6,
-                                                    }}
+                                                    type="button"
+                                                    onClick={() => openEdit(item)}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FDF3E7] text-[#B45309] border border-[#FDE68A] text-xs font-semibold hover:bg-amber-100 cursor-pointer"
                                                 >
-                                                    <Edit3 size={14} />
+                                                    <Pencil size={13} />
+                                                    Sửa
                                                 </button>
                                                 <button
-                                                    onClick={() => handleDelete(item.id)}
-                                                    title="Xóa"
-                                                    style={{
-                                                        padding: "6px 10px",
-                                                        borderRadius: 10,
-                                                        border: "1px solid #FECACA",
-                                                        background: "#FEF2F2",
-                                                        color: "#B91C1C",
-                                                        cursor: "pointer",
-                                                    }}
+                                                    type="button"
+                                                    onClick={() => handleSoftDelete(item)}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] text-xs font-semibold hover:bg-red-100 cursor-pointer"
                                                 >
-                                                    <Trash2 size={14} />
+                                                    <Trash2 size={13} />
+                                                    Xóa
                                                 </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
                             </tbody>
                         </table>
                     </div>
                 )}
             </div>
+
+            <AdminModal
+                open={modalOpen}
+                title={editingId ? "Cập nhật tồn kho" : "Thêm tồn kho mới"}
+                onClose={() => setModalOpen(false)}
+            >
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">MenuItem ID</label>
+                        <input
+                            type="number"
+                            value={form.menuItemId}
+                            onChange={(e) => setForm({ ...form, menuItemId: e.target.value })}
+                            className={inputCls}
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Tên món / Nguyên liệu</label>
+                        <input
+                            type="text"
+                            value={form.itemName}
+                            onChange={(e) => setForm({ ...form, itemName: e.target.value })}
+                            className={inputCls}
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Số lượng tồn</label>
+                        <input
+                            type="number"
+                            min="0"
+                            value={form.stockQuantity}
+                            onChange={(e) => setForm({ ...form, stockQuantity: e.target.value })}
+                            className={inputCls}
+                            required
+                        />
+                    </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                        <button
+                            type="button"
+                            onClick={() => setModalOpen(false)}
+                            className="px-4 py-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                        >
+                            Hủy
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="px-4 py-2 rounded-xl bg-[#6F4E37] hover:bg-[#5A3E2B] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                        >
+                            {submitting ? "Đang lưu..." : editingId ? "Cập nhật" : "Lưu"}
+                        </button>
+                    </div>
+                </form>
+            </AdminModal>
+
+            <TrashModal
+                open={trashOpen}
+                onClose={() => setTrashOpen(false)}
+                title="Thùng rác Kho"
+                items={trashItems}
+                renderLabel={(x) => `${x.itemName} (Tồn: ${x.stockQuantity})`}
+                onRestore={handleRestore}
+                onPermanentDelete={handlePermanentDelete}
+            />
         </div>
     );
 }
