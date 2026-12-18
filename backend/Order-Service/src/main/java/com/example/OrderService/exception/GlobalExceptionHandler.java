@@ -7,6 +7,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.util.HashMap;
@@ -41,6 +42,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(Map.of("message", "Không tìm thấy món nước tại Menu Service"));
+    }
+
+    @ExceptionHandler(HttpServerErrorException.class)
+    public ResponseEntity<?> handleRemoteServerError(HttpServerErrorException ex) {
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("message", "Menu Service đang gặp sự cố"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
