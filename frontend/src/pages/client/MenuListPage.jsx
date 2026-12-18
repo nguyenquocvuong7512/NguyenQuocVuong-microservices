@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Coffee, ShoppingBag, Plus, Minus, Sparkles, CheckCircle2 } from "lucide-react";
 import { menuService } from "../../services/menuService";
 import { orderService } from "../../services/orderService";
 
@@ -57,10 +58,9 @@ export default function MenuListPage() {
             return;
         }
 
-        // Lưu ý: Kiểm tra lại tên field trong OrderItemRequest.java của bạn (menuItemId hay productId)
         const orderData = {
             items: cart.map((item) => ({
-                menuItemId: item.id, // Đổi thành productId nếu DTO Backend của bạn đặt tên là productId
+                menuItemId: item.id,
                 quantity: Number(item.quantity),
             })),
         };
@@ -78,58 +78,213 @@ export default function MenuListPage() {
     };
 
     return (
-        <div style={{ display: "flex", gap: "24px", padding: "24px", fontFamily: "sans-serif" }}>
-            {/* Cột trái: Danh sách món */}
-            <div style={{ flex: 2 }}>
-                <h2>Thực đơn Quán Nước</h2>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px" }}>
-                    {menuItems.map((item) => (
-                        <div key={item.id} style={{ border: "1px solid #ddd", borderRadius: "8px", padding: "16px" }}>
-                            <h4>{item.name}</h4>
-                            <p style={{ color: "#d32f2f", fontWeight: "bold" }}>
-                                {Number(item.price).toLocaleString("vi-VN")} ₫
-                            </p>
-                            <button
-                                onClick={() => handleAddToCart(item)}
-                                style={{ width: "100%", padding: "8px", background: "#1976d2", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer" }}
-                            >
-                                + Thêm vào giỏ
-                            </button>
+        <div
+            style={{
+                minHeight: "100vh",
+                background: "#FAF7F2",
+                color: "#2C221E",
+                fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
+                padding: "40px 24px",
+            }}
+        >
+            <div style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(300px, 1fr)", gap: 32, alignItems: "start" }}>
+                {/* Cột trái: Danh sách món */}
+                <div>
+                    <div style={{ marginBottom: 28 }}>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 999, background: "#EEF3EB", color: "#5A7D4C", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
+                            <Sparkles size={14} strokeWidth={1.8} />
+                            <span>Pha chế thủ công mỗi ngày</span>
                         </div>
-                    ))}
-                </div>
-            </div>
+                        <h1
+                            style={{
+                                fontFamily: "'Playfair Display', Georgia, serif",
+                                fontSize: 36,
+                                fontWeight: 700,
+                                margin: "0 0 8px",
+                                color: "#2C221E",
+                                letterSpacing: "-0.02em",
+                            }}
+                        >
+                            Thực đơn Quán Nước
+                        </h1>
+                        <p style={{ margin: 0, color: "#6F5E57", fontSize: 15 }}>
+                            Chọn món yêu thích của bạn và gửi phiếu gọi món trực tiếp tới quầy.
+                        </p>
+                    </div>
 
-            {/* Cột phải: Giỏ hàng & Đặt món */}
-            <div style={{ flex: 1, border: "1px solid #ddd", borderRadius: "8px", padding: "16px", height: "fit-content" }}>
-                <h3>Phiếu gọi món ({cart.length})</h3>
-                {cart.length === 0 ? (
-                    <p>Chưa có món nào được chọn.</p>
-                ) : (
-                    <>
-                        {cart.map((item) => (
-                            <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", borderBottom: "1px solid #eee", paddingBottom: "8px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 20 }}>
+                        {menuItems.map((item) => (
+                            <div
+                                key={item.id}
+                                style={{
+                                    background: "#FFFFFF",
+                                    border: "1px solid #EFE9E1",
+                                    borderRadius: 16,
+                                    padding: 20,
+                                    boxShadow: "0 2px 8px rgba(44, 34, 30, 0.04)",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    justifyContent: "space-between",
+                                    gap: 14,
+                                }}
+                            >
                                 <div>
-                                    <strong>{item.name}</strong>
-                                    <div style={{ color: "#d32f2f" }}>{Number(item.price).toLocaleString("vi-VN")} ₫</div>
+                                    <div style={{ width: 38, height: 38, borderRadius: 12, background: "#FAF7F2", color: "#6F4E37", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
+                                        <Coffee size={18} strokeWidth={1.7} />
+                                    </div>
+                                    <h4 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 600, color: "#2C221E" }}>
+                                        {item.name}
+                                    </h4>
+                                    <p style={{ margin: 0, color: "#C68B59", fontWeight: 700, fontSize: 15 }}>
+                                        {Number(item.price).toLocaleString("vi-VN")} ₫
+                                    </p>
                                 </div>
-                                <div>
-                                    <button onClick={() => handleUpdateQuantity(item.id, -1)}>-</button>
-                                    <span style={{ margin: "0 8px" }}>{item.quantity}</span>
-                                    <button onClick={() => handleUpdateQuantity(item.id, 1)}>+</button>
-                                </div>
+
+                                <button
+                                    onClick={() => handleAddToCart(item)}
+                                    style={{
+                                        width: "100%",
+                                        padding: "10px 14px",
+                                        background: "#6F4E37",
+                                        color: "#FFFFFF",
+                                        border: "none",
+                                        borderRadius: 12,
+                                        cursor: "pointer",
+                                        fontWeight: 600,
+                                        fontSize: 14,
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: 6,
+                                    }}
+                                >
+                                    <Plus size={16} strokeWidth={1.8} />
+                                    <span>Thêm vào giỏ</span>
+                                </button>
                             </div>
                         ))}
-                        <h4>Tổng tiền: {totalAmount.toLocaleString("vi-VN")} ₫</h4>
-                        <button
-                            onClick={handleCreateOrder}
-                            disabled={loading}
-                            style={{ width: "100%", padding: "12px", background: "#2e7d32", color: "#fff", border: "none", borderRadius: "4px", fontWeight: "bold", cursor: "pointer" }}
-                        >
-                            {loading ? "Đang xử lý..." : "Đặt món ngay"}
-                        </button>
-                    </>
-                )}
+                    </div>
+                </div>
+
+                {/* Cột phải: Giỏ hàng & Đặt món */}
+                <div
+                    style={{
+                        background: "#FFFFFF",
+                        border: "1px solid #EFE9E1",
+                        borderRadius: 18,
+                        padding: 24,
+                        boxShadow: "0 4px 16px rgba(44, 34, 30, 0.05)",
+                        position: "sticky",
+                        top: 24,
+                    }}
+                >
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18, paddingBottom: 14, borderBottom: "1px solid #F3ECE4" }}>
+                        <ShoppingBag size={20} strokeWidth={1.8} color="#6F4E37" />
+                        <h3 style={{ margin: 0, fontFamily: "'Playfair Display', Georgia, serif", fontSize: 20, color: "#2C221E" }}>
+                            Phiếu gọi món ({cart.length})
+                        </h3>
+                    </div>
+
+                    {cart.length === 0 ? (
+                        <p style={{ color: "#8C7B75", fontSize: 14, textAlign: "center", padding: "24px 0" }}>
+                            Chưa có món nào được chọn.
+                        </p>
+                    ) : (
+                        <>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                                {cart.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        style={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "center",
+                                            paddingBottom: 12,
+                                            borderBottom: "1px solid #F5F0EA",
+                                        }}
+                                    >
+                                        <div>
+                                            <div style={{ fontWeight: 600, fontSize: 14, color: "#2C221E" }}>{item.name}</div>
+                                            <div style={{ color: "#C68B59", fontSize: 13, fontWeight: 600, marginTop: 2 }}>
+                                                {Number(item.price).toLocaleString("vi-VN")} ₫
+                                            </div>
+                                        </div>
+                                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                            <button
+                                                onClick={() => handleUpdateQuantity(item.id, -1)}
+                                                style={{
+                                                    width: 28,
+                                                    height: 28,
+                                                    borderRadius: 8,
+                                                    border: "1px solid #E5DDD5",
+                                                    background: "#FAF7F2",
+                                                    color: "#2C221E",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                    cursor: "pointer",
+                                                }}
+                                            >
+                                                <Minus size={14} />
+                                            </button>
+                                            <span style={{ minWidth: 20, textAlign: "center", fontWeight: 600, fontSize: 14 }}>
+                                                {item.quantity}
+                                            </span>
+                                            <button
+                                                onClick={() => handleUpdateQuantity(item.id, 1)}
+                                                style={{
+                                                    width: 28,
+                                                    height: 28,
+                                                    borderRadius: 8,
+                                                    border: "1px solid #E5DDD5",
+                                                    background: "#FAF7F2",
+                                                    color: "#2C221E",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                    cursor: "pointer",
+                                                }}
+                                            >
+                                                <Plus size={14} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 18, marginBottom: 16 }}>
+                                <span style={{ fontSize: 14, color: "#6F5E57", fontWeight: 500 }}>Tổng cộng</span>
+                                <span style={{ fontSize: 20, fontWeight: 700, color: "#2C221E" }}>
+                                    {totalAmount.toLocaleString("vi-VN")} ₫
+                                </span>
+                            </div>
+
+                            <button
+                                onClick={handleCreateOrder}
+                                disabled={loading}
+                                style={{
+                                    width: "100%",
+                                    padding: "12px 16px",
+                                    background: "#5A7D4C",
+                                    color: "#FFFFFF",
+                                    border: "none",
+                                    borderRadius: 12,
+                                    fontWeight: 600,
+                                    fontSize: 15,
+                                    cursor: loading ? "not-allowed" : "pointer",
+                                    opacity: loading ? 0.7 : 1,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: 8,
+                                }}
+                            >
+                                <CheckCircle2 size={18} strokeWidth={1.8} />
+                                <span>{loading ? "Đang gửi đơn..." : "Xác nhận Đặt món"}</span>
+                            </button>
+                        </>
+                    )}
+                </div>
             </div>
         </div>
     );
