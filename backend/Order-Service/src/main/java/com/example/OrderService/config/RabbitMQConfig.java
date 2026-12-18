@@ -18,6 +18,10 @@ public class RabbitMQConfig {
     public static final String INVENTORY_QUEUE = "inventory.order.queue";
     public static final String ORDER_CREATED_ROUTING_KEY = "order.created";
 
+    public static final String PAYMENT_EXCHANGE = "payment.exchange";
+    public static final String ORDER_PAYMENT_QUEUE = "order.payment.queue";
+    public static final String PAYMENT_COMPLETED_ROUTING_KEY = "payment.completed";
+
     @Bean
     public Queue emailQueue() {
         return new Queue(EMAIL_QUEUE, true);
@@ -36,6 +40,21 @@ public class RabbitMQConfig {
     @Bean
     public Binding inventoryBinding(Queue inventoryQueue, DirectExchange orderExchange) {
         return BindingBuilder.bind(inventoryQueue).to(orderExchange).with(ORDER_CREATED_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange paymentExchange() {
+        return new DirectExchange(PAYMENT_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue orderPaymentQueue() {
+        return new Queue(ORDER_PAYMENT_QUEUE, true);
+    }
+
+    @Bean
+    public Binding orderPaymentBinding(Queue orderPaymentQueue, DirectExchange paymentExchange) {
+        return BindingBuilder.bind(orderPaymentQueue).to(paymentExchange).with(PAYMENT_COMPLETED_ROUTING_KEY);
     }
 
     @Bean

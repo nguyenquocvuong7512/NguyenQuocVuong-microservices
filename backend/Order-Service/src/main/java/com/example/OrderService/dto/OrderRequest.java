@@ -8,6 +8,7 @@ import java.util.List;
 public record OrderRequest(
         Long tableId, // Có thể null nếu khách mang về (TAKEAWAY)
         String orderType, // Ví dụ: "DINE_IN" hoặc "TAKEAWAY"
+        Long customerId,
         String customerName,
         String note,
 

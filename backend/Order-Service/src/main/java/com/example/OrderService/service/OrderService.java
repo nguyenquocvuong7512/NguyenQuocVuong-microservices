@@ -57,6 +57,7 @@ public class OrderService {
                 order.getOrderCode(),
                 order.getTable() != null ? order.getTable().getId() : null,
                 order.getOrderType(),
+                order.getCustomerId(),
                 order.getCustomerName(),
                 order.getStatus(),
                 order.getNote(),
@@ -82,6 +83,7 @@ public class OrderService {
         Order order = new Order();
         order.setOrderCode("ORD-" + System.currentTimeMillis());
         order.setOrderType(request.orderType() != null ? request.orderType() : "DINE_IN");
+        order.setCustomerId(request.customerId());
         order.setCustomerName(request.customerName());
         order.setNote(request.note());
         order.setStatus("PENDING");

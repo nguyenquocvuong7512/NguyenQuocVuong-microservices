@@ -1,6 +1,7 @@
 package com.example.InventoryService.controller;
 
-import com.example.InventoryService.entity.MenuItemStock;
+import com.example.InventoryService.dto.InventoryRequest;
+import com.example.InventoryService.dto.InventoryResponse;
 import com.example.InventoryService.service.InventoryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,26 +19,34 @@ public class InventoryController {
     }
 
     @GetMapping
-    public ResponseEntity<List<MenuItemStock>> getAllStock() {
-        return ResponseEntity.ok(inventoryService.getAllStock());
+    public ResponseEntity<List<InventoryResponse>> getAllStock() {
+        List<InventoryResponse> response = inventoryService.getAllStock()
+                .stream()
+                .map(InventoryResponse::fromEntity)
+                .toList();
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<MenuItemStock> getStockById(@PathVariable Long id) {
-        return ResponseEntity.ok(inventoryService.getStockById(id));
+    public ResponseEntity<InventoryResponse> getStockById(@PathVariable Long id) {
+        return ResponseEntity.ok(InventoryResponse.fromEntity(inventoryService.getStockById(id)));
     }
 
     @PostMapping
-    public ResponseEntity<MenuItemStock> upsertStock(@RequestBody MenuItemStock request) {
+    public ResponseEntity<InventoryResponse> upsertStock(@RequestBody InventoryRequest request) {
         return ResponseEntity.ok(
-                inventoryService.upsertStock(request.getMenuItemId(), request.getItemName(), request.getStockQuantity())
+                InventoryResponse.fromEntity(
+                        inventoryService.upsertStock(request.menuItemId(), request.itemName(), request.stockQuantity())
+                )
         );
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<MenuItemStock> updateStock(@PathVariable Long id, @RequestBody MenuItemStock request) {
+    public ResponseEntity<InventoryResponse> updateStock(@PathVariable Long id, @RequestBody InventoryRequest request) {
         return ResponseEntity.ok(
-                inventoryService.updateStock(id, request.getItemName(), request.getStockQuantity())
+                InventoryResponse.fromEntity(
+                        inventoryService.updateStock(id, request.itemName(), request.stockQuantity())
+                )
         );
     }
 

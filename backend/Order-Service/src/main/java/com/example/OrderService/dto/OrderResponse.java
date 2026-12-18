@@ -8,6 +8,7 @@ public record OrderResponse(
         String orderCode,
         Long tableId,
         String orderType,
+        Long customerId,
         String customerName,
         String status,
         String note,

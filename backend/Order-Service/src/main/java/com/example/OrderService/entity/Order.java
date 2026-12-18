@@ -33,6 +33,9 @@ public class Order {
     @Column(name = "order_type", nullable = false, length = 20, columnDefinition = "NVARCHAR(20)")
     private String orderType = "DINE_IN";
 
+    @Column(name = "customer_id")
+    private Long customerId;
+
     @Column(name = "customer_name", length = 100, columnDefinition = "NVARCHAR(100)")
     private String customerName;
 
@@ -84,6 +87,14 @@ public class Order {
 
     public void setOrderType(String orderType) {
         this.orderType = orderType;
+    }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
     }
 
     public String getCustomerName() {
